@@ -882,6 +882,54 @@ services:
       - PGID=${PGID}
       - TZ=${TZ}  
 
+# Seerr - Movie and TV requests for household users
+# Complete private first-run setup before setting SEERR_ENABLE_PROXY=true.
+# Deployment, account permissions and backups: docs/media-requests.md
+  seerr:
+    image: ghcr.io/seerr-team/seerr:v3.5.2
+    container_name: seerr
+    hostname: seerr
+    init: true
+    restart: unless-stopped
+    # The official image uses Docker's user setting, not PUID/PGID env vars.
+    user: "${PUID:?required}:${PGID:?required}"
+    networks:
+      - traefik_proxy
+    ports:
+      # Private setup through an SSH tunnel; shared access uses HTTPS below.
+      - "127.0.0.1:${SEERR_PORT:-5055}:5055"
+    volumes:
+      - ${HOMESERVERDIR}/seerr:/app/config
+    environment:
+      TZ: ${TZ:-Europe/Warsaw}
+      LOG_LEVEL: info
+      PORT: "5055"
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:5055/api/v1/settings/public"]
+      start_period: 20s
+      timeout: 3s
+      interval: 15s
+      retries: 3
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    labels:
+      - "traefik.enable=${SEERR_ENABLE_PROXY:-false}"
+      - "traefik.backend=seerr"
+      # Seerr requires a dedicated hostname; subpath hosting is unsupported.
+      - "traefik.frontend.rule=Host:requests.${DOMAINNAME}"
+      - "traefik.port=5055"
+      - "traefik.protocol=http"
+      - "traefik.docker.network=traefik_proxy"
+      - "traefik.frontend.headers.SSLRedirect=true"
+      - "traefik.frontend.headers.STSSeconds=315360000"
+      - "traefik.frontend.headers.contentTypeNosniff=true"
+      - "traefik.frontend.headers.forceSTSHeader=true"
+      - "traefik.frontend.headers.SSLHost=requests.${DOMAINNAME}"
+      - "traefik.frontend.headers.STSIncludeSubdomains=true"
+      - "traefik.frontend.headers.STSPreload=true"
+
 # Ombi – Accept Requests for your Media Server
   ombi:
     container_name: ombi
