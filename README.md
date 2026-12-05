@@ -1,6 +1,11 @@
 # TROKA.Software.SmartHome
 Home automation configuration, scripts and state of affairs
 
+## Home-server guides
+
+- [Movie and TV requests with Seerr](docs/media-requests.md) — deployment,
+  Sonarr/Radarr connections, and a household account with automatic approval.
+
 
 ## Goals for this project
 
